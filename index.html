@@ -1,1192 +1,724 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Luau Raw Studio — Tạo Raw & Khoá Mật Khẩu Script</title>
+  <title>Luau Raw Vault & Loader Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
   <style>
-    :root {
-      --bg-deep: #030e1c;
-      --bg-panel: #071d38;
-      --bg-input: #041122;
-      --ocean-cyan: #22d3ee;
-      --ocean-blue: #0284c7;
-    }
-
     body {
-      font-family: 'Inter', system-ui, sans-serif;
-      background:
-        radial-gradient(circle at 18% 10%, rgba(34, 211, 238, 0.14), transparent 42%),
-        radial-gradient(circle at 82% 8%, rgba(2, 132, 199, 0.2), transparent 45%),
-        var(--bg-deep);
+      background: radial-gradient(circle at top, #0f172a 0%, #020617 55%, #010409 100%);
       color: #e2e8f0;
       min-height: 100vh;
     }
-
-    .font-display {
-      font-family: 'Fredoka', 'Inter', sans-serif;
-    }
-
-    .font-mono {
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    }
-
-    .cartoon-panel {
-      border: 2.5px solid #020617;
-      box-shadow: 0 5px 0 #020617, 0 0 24px rgba(14, 165, 233, 0.16);
-    }
-
-    .cartoon-btn {
-      border: 2px solid #020617;
-      box-shadow: 0 3px 0 #020617;
-      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
-    }
-
-    .cartoon-btn:active:not(:disabled) {
-      transform: translateY(2px);
-      box-shadow: 0 1px 0 #020617;
-    }
-
-    .ocean-glow {
-      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.22), 0 0 28px rgba(2, 132, 199, 0.22);
-    }
-
-    .drop-active {
-      outline: 2.5px dashed #22d3ee;
-      outline-offset: -6px;
-      background-color: rgba(8, 47, 73, 0.55) !important;
+    .code-area {
+      tab-size: 4;
+      -moz-tab-size: 4;
     }
   </style>
 </head>
-<body class="antialiased selection:bg-sky-500/30 selection:text-sky-100">
-  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
-    <!-- Top Header -->
-    <header class="rounded-2xl bg-[#071d38]/95 cartoon-panel ocean-glow p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-      <div class="space-y-1">
-        <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-[11px] font-semibold">
-          <span>LUAU RAW STUDIO</span>
-          <span>•</span>
-          <span>PASSWORD GATE + HTTPGET</span>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+  <!-- Toast thông báo -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl border border-slate-700 bg-slate-900/95 px-4 py-3 text-sm text-slate-100 shadow-2xl backdrop-blur"></div>
+
+  <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <header class="mb-6 flex flex-col gap-4 rounded-2xl border border-slate-800/90 bg-slate-900/75 p-5 shadow-xl backdrop-blur md:flex-row md:items-center md:justify-between">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400 ring-1 ring-cyan-500/30 font-mono font-bold">R</span>
+          <h1 class="text-xl font-bold tracking-tight text-white sm:text-2xl">Luau Raw Vault & Loader Studio</h1>
         </div>
-        <h1 class="font-display text-xl sm:text-2xl font-bold text-white tracking-tight">
-          Trình Tạo Raw &amp; Khoá Mật Khẩu Script Luau
-        </h1>
-        <p class="text-xs sm:text-sm text-slate-300">
-          Mỗi script có mã <span class="font-mono text-sky-300">raw.tawxm.&lt;số&gt;.lua</span> riêng, khoá mật khẩu SHA-256 khi xem, và xuất raw thật cho <span class="font-mono text-emerald-300">loadstring(game:HttpGet(...))()</span>.
+        <p class="mt-1.5 text-sm text-slate-400">
+          Kho script có mật khẩu SHA-256, upload thẳng lên Worker KV hoặc Pastebin (qua Worker proxy), lưu danh sách link raw và tạo <code class="rounded bg-slate-800 px-1.5 py-0.5 text-emerald-300">loadstring</code> chạy thật.
         </p>
       </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <button id="loadSampleBtn" type="button" class="cartoon-btn px-3 py-2 rounded-xl text-xs font-semibold bg-[#0b2a4f] hover:bg-[#103866] text-sky-100 cursor-pointer">
-          Script mẫu
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="btnNewScript" type="button" class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-slate-700">
+          + Script mới
         </button>
-        <button id="openLockedViewerBtn" type="button" class="cartoon-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">
-          Mở trình xem có MK
+        <button id="btnUploadPublic" type="button" class="rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300">
+          Upload Public & Lấy Raw
         </button>
-        <button id="saveLibraryBtn" type="button" class="cartoon-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
-          Lưu vào thư viện
+        <button id="btnDownloadLua" type="button" class="rounded-xl bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-cyan-400">
+          Tải .lua
         </button>
       </div>
     </header>
 
-    <!-- Toast / Status Bar -->
-    <div id="toastBanner" class="hidden rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold border-2 border-slate-950 flex items-center justify-between gap-3">
-      <span id="toastText"></span>
-      <button id="closeToastBtn" type="button" class="text-xs opacity-80 hover:opacity-100 cursor-pointer">Đóng</button>
-    </div>
+    <!-- Danh sách link raw đã tạo -->
+    <section class="mb-6 rounded-2xl border border-slate-800/90 bg-slate-900/75 p-4 shadow-lg">
+      <div class="mb-2 flex items-center justify-between">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-cyan-300">Link Raw Đã Tạo</h2>
+        <button id="btnClearHistory" type="button" class="text-xs text-slate-400 hover:text-rose-300">Xoá lịch sử</button>
+      </div>
+      <div id="createdLinks" class="flex flex-wrap gap-2 text-xs"></div>
+    </section>
 
     <!-- Main Grid -->
-    <main class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-      <!-- Left: Editor & Upload (7 cols) -->
-      <section class="xl:col-span-7 space-y-4">
-        <div class="rounded-2xl bg-[#071d38]/95 cartoon-panel p-4 sm:p-5 space-y-3.5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex-1 min-w-0">
-              <label for="scriptNameInput" class="block text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-1">
-                Tên Script / Hub
-              </label>
-              <input
-                id="scriptNameInput"
-                type="text"
-                value="SailorPieceHub"
-                placeholder="Ví dụ: UniversalHub, SailorPiece..."
-                class="w-full bg-[#041122] border-2 border-slate-950 focus:border-sky-400 rounded-xl px-3 py-2 text-sm text-white outline-none"
-              />
-            </div>
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Cột trái -->
+      <aside class="space-y-6 lg:col-span-4">
+        <!-- Kho script -->
+        <section class="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-4 shadow-lg">
+          <div class="mb-3 flex items-center justify-between">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Kho Script</h2>
+            <span id="scriptCount" class="rounded-full bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-cyan-300">0</span>
+          </div>
+          <div id="scriptList" class="max-h-60 space-y-2 overflow-y-auto pr-1"></div>
+        </section>
 
-            <div class="flex flex-wrap items-end gap-2">
-              <label class="cartoon-btn px-3 py-2 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white cursor-pointer inline-flex items-center gap-1.5">
-                <span>Tải file lên</span>
-                <input id="fileUploadInput" type="file" accept=".lua,.txt,.luau,*/*" class="hidden" />
-              </label>
-              <button id="pasteBtn" type="button" class="cartoon-btn px-3 py-2 rounded-xl text-xs font-semibold bg-[#0b2a4f] hover:bg-[#103866] text-sky-100 cursor-pointer">
-                Dán
+        <!-- Cấu hình Upload Worker / Pastebin -->
+        <section class="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-4 shadow-lg space-y-3">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Upload Raw (Worker / Pastebin)</h2>
+
+          <div>
+            <label for="uploadMode" class="mb-1 block text-xs font-medium text-slate-400">Chế độ Upload</label>
+            <select id="uploadMode" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-cyan-500">
+              <option value="worker_kv">Worker KV (/api/upload)</option>
+              <option value="pastebin_proxy">Pastebin qua Worker (/api/pastebin)</option>
+              <option value="manual_gh">GitHub Pages / Thủ công</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="workerBase" class="mb-1 block text-xs font-medium text-slate-400">Worker Base URL</label>
+            <input id="workerBase" type="text" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-cyan-200 outline-none focus:border-cyan-500" placeholder="https://tawxm-raw.workers.dev" />
+          </div>
+
+          <div>
+            <label for="workerApiKey" class="mb-1 block text-xs font-medium text-slate-400">Worker API Key (tuỳ chọn)</label>
+            <input id="workerApiKey" type="password" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-cyan-500" placeholder="Bearer / X-API-Key..." />
+          </div>
+
+          <div id="pastebinKeyWrap">
+            <label for="pastebinKey" class="mb-1 block text-xs font-medium text-slate-400">Pastebin Developer API Key</label>
+            <input id="pastebinKey" type="password" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white outline-none focus:border-cyan-500" placeholder="Dán key Pastebin..." />
+          </div>
+
+          <label class="flex cursor-pointer items-center gap-2 pt-1 text-xs text-slate-300">
+            <input id="autoOpenRaw" type="checkbox" class="h-4 w-4 rounded border-slate-600 bg-slate-900 text-cyan-500" />
+            Tự mở tab link Raw sau khi upload xong
+          </label>
+        </section>
+
+        <!-- Cấu hình GitHub Pages / Fallback -->
+        <section class="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-4 shadow-lg space-y-3">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Fallback / GitHub Pages</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="ghUser" class="mb-1 block text-xs font-medium text-slate-400">Owner</label>
+              <input id="ghUser" type="text" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-cyan-500" placeholder="tawxm" />
+            </div>
+            <div>
+              <label for="ghRepo" class="mb-1 block text-xs font-medium text-slate-400">Repo</label>
+              <input id="ghRepo" type="text" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-cyan-500" placeholder="tawxmraw" />
+            </div>
+          </div>
+          <div>
+            <label for="rawId" class="mb-1 block text-xs font-medium text-slate-400">Mã ID Raw</label>
+            <div class="flex gap-2">
+              <input id="rawId" type="text" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-white outline-none focus:border-cyan-500" />
+              <button id="btnGenId" type="button" class="shrink-0 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700">
+                Đổi ID
               </button>
-              <button id="clearEditorBtn" type="button" class="cartoon-btn px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/25 hover:bg-rose-500/35 text-rose-200 cursor-pointer">
+            </div>
+          </div>
+        </section>
+
+        <!-- Mật khẩu Script -->
+        <section class="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-4 shadow-lg space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Mật khẩu Script</h2>
+            <span id="lockBadge" class="rounded-full px-2.5 py-0.5 text-xs font-semibold"></span>
+          </div>
+          <div class="flex gap-2">
+            <input id="setPassword" type="password" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-cyan-500" placeholder="Đặt / đổi mật khẩu..." />
+            <button id="btnSavePassword" type="button" class="shrink-0 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400">
+              Lưu MK
+            </button>
+          </div>
+          <div class="flex gap-2">
+            <button id="btnLockNow" type="button" class="w-full rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/20">
+              Khoá lại
+            </button>
+            <button id="btnClearPassword" type="button" class="w-full rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20">
+              Xoá MK
+            </button>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-2.5 text-[11px] text-slate-400">
+            SHA-256: <span id="hashPreview" class="font-mono text-slate-300 break-all">Chưa đặt</span>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Cột phải -->
+      <main class="space-y-6 lg:col-span-8">
+        <!-- Editor -->
+        <section class="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-5 shadow-lg space-y-4">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex-1">
+              <label for="scriptName" class="mb-1 block text-xs font-medium text-slate-400">Tên Script</label>
+              <input id="scriptName" type="text" class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm font-medium text-white outline-none focus:border-cyan-500" />
+            </div>
+            <div class="flex items-end gap-2 pt-1 sm:pt-5">
+              <button id="btnSaveScript" type="button" class="rounded-xl bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-400">
+                Lưu Script
+              </button>
+              <button id="btnDeleteScript" type="button" class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-sm font-medium text-rose-300 hover:bg-rose-500/20">
                 Xoá
               </button>
             </div>
           </div>
 
-          <!-- Raw ID Bar -->
-          <div class="rounded-xl bg-[#041122] border-2 border-slate-950 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div class="min-w-0">
-              <div class="text-[10px] uppercase tracking-wider text-slate-400">Tên Raw mặc định (riêng từng script)</div>
-              <div id="defaultRawLabel" class="font-mono text-xs sm:text-sm text-cyan-300 font-semibold truncate"></div>
+          <!-- Màn hình mở khoá -->
+          <div id="unlockBox" class="hidden rounded-2xl border border-amber-500/40 bg-amber-950/25 p-6 text-center space-y-4">
+            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30 text-xl font-bold">
+              MK
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button id="lockDigitsBtn" type="button" class="cartoon-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0b2a4f] text-sky-200 cursor-pointer">
-                Khoá số
-              </button>
-              <button id="regenDigitsBtn" type="button" class="cartoon-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">
-                Đổi số
-              </button>
-            </div>
-          </div>
-
-          <!-- Dropzone & Line-Numbered Editor -->
-          <div id="editorDropzone" class="rounded-xl bg-[#041122] border-2 border-slate-950 overflow-hidden">
-            <div class="flex items-center justify-between px-3 py-2 bg-[#051529] border-b border-slate-800/80 text-[11px] text-slate-400">
-              <span id="dropStatusText">Kéo thả file .lua / .txt / .luau vào đây hoặc dán code</span>
-              <span id="editorStats" class="font-mono text-sky-300">0 dòng • 0 ký tự</span>
-            </div>
-            <div class="flex h-80 sm:h-96">
-              <pre id="lineNumbers" aria-hidden="true" class="w-12 py-3 px-2 text-right font-mono text-xs leading-6 text-slate-600 bg-[#030d1a] select-none overflow-hidden border-r border-slate-900"></pre>
-              <textarea
-                id="scriptEditor"
-                spellcheck="false"
-                placeholder="-- Dán hoặc tải lên script Luau của bạn tại đây..."
-                class="flex-1 py-3 px-3.5 font-mono text-xs sm:text-sm leading-6 text-emerald-100 bg-transparent outline-none resize-none"
-              ></textarea>
-            </div>
-          </div>
-
-          <!-- Clean & Export Actions -->
-          <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <label class="inline-flex items-center gap-2 text-xs text-slate-200 bg-[#041122] border border-slate-800 px-3 py-1.5 rounded-xl cursor-pointer">
-                <input id="stripCommentsToggle" type="checkbox" checked class="rounded text-sky-500" />
-                <span>Lọc comment khi xuất Raw</span>
-              </label>
-              <label class="inline-flex items-center gap-2 text-xs text-slate-200 bg-[#041122] border border-slate-800 px-3 py-1.5 rounded-xl cursor-pointer">
-                <input id="cacheBusterToggle" type="checkbox" checked class="rounded text-sky-500" />
-                <span>Chống cache HttpGet</span>
-              </label>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-              <button id="downloadRawFileBtn" type="button" class="cartoon-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0b2a4f] hover:bg-[#103866] text-sky-100 cursor-pointer">
-                Tải raw/&lt;id&gt;.lua
-              </button>
-              <button id="copyRawTextBtn" type="button" class="cartoon-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">
-                Copy Raw sạch
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Library Card -->
-        <div class="rounded-2xl bg-[#071d38]/95 cartoon-panel p-4 sm:p-5 space-y-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
-              <h2 class="font-display text-sm sm:text-base font-bold text-white">Thư viện Script (localStorage)</h2>
-              <p class="text-[11px] text-slate-400">Lưu tên, ID raw, mật khẩu SHA-256 và nội dung script trên máy này</p>
+              <h3 class="text-base font-semibold text-white">Script đang được khoá mật khẩu</h3>
+              <p class="mt-1 text-xs text-slate-300">Nhập đúng mật khẩu để xem nội dung, chỉnh sửa hoặc upload raw.</p>
             </div>
-            <div class="flex items-center gap-2">
-              <button id="exportJsonBtn" type="button" class="cartoon-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0b2a4f] text-sky-200 cursor-pointer">
-                Xuất JSON
-              </button>
-              <label class="cartoon-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0b2a4f] text-sky-200 cursor-pointer">
-                Nhập JSON
-                <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
-              </label>
-            </div>
-          </div>
-          <div id="libraryList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
-        </div>
-      </section>
-
-      <!-- Right: Password Gate, Raw Host & Loadstring (5 cols) -->
-      <section class="xl:col-span-5 space-y-4">
-        <!-- Password Gate Card -->
-        <div class="rounded-2xl bg-[#071d38]/95 cartoon-panel p-4 sm:p-5 space-y-3.5">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h2 class="font-display text-sm sm:text-base font-bold text-white">Mật khẩu xem script (SHA-256)</h2>
-              <p class="text-[11px] text-slate-400">Nhập sai mật khẩu sẽ ẩn hoàn toàn script trên trình xem</p>
-            </div>
-            <span id="passStatusBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-200 border border-slate-950">
-              Chưa đặt MK
-            </span>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div class="relative">
-              <input
-                id="scriptPasswordInput"
-                type="password"
-                placeholder="Nhập mật khẩu mở script..."
-                class="w-full bg-[#041122] border-2 border-slate-950 focus:border-sky-400 rounded-xl px-3 py-2 pr-14 text-xs font-mono text-slate-100 outline-none"
-              />
-              <button
-                id="togglePasswordVisBtn"
-                type="button"
-                class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-[#0b2a4f] text-sky-200 cursor-pointer"
-              >
-                Hiện
-              </button>
-            </div>
-            <input
-              id="passwordHintInput"
-              type="text"
-              placeholder="Gợi ý mật khẩu (tuỳ chọn)"
-              class="w-full bg-[#041122] border-2 border-slate-950 focus:border-sky-400 rounded-xl px-3 py-2 text-xs text-slate-100 outline-none"
-            />
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="savePasswordBtn" type="button" class="cartoon-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
-              Lưu / Đổi MK
-            </button>
-            <button id="clearPasswordBtn" type="button" class="cartoon-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/25 hover:bg-rose-500/35 text-rose-200 cursor-pointer">
-              Xoá MK
-            </button>
-            <button id="copyShareLinkBtn" type="button" class="cartoon-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">
-              Copy link có MK (#pass)
-            </button>
-          </div>
-
-          <div class="flex items-center justify-between gap-2 bg-[#041122] border-2 border-slate-950 rounded-xl px-3 py-2">
-            <div class="min-w-0">
-              <div class="text-[10px] uppercase tracking-wider text-slate-400">Tuỳ chọn: Chặn Device ID máy này</div>
-              <div id="deviceIdDisplay" class="font-mono text-xs text-sky-300 truncate"></div>
-            </div>
-            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-100 cursor-pointer shrink-0">
-              <input id="blockMyDeviceToggle" type="checkbox" class="rounded border-slate-700 bg-slate-900 text-rose-500" />
-              <span>Chặn ĐT</span>
-            </label>
-          </div>
-        </div>
-
-        <!-- Raw Host Mode for Runnable Loadstring -->
-        <div class="rounded-2xl bg-[#071d38]/95 cartoon-panel p-4 sm:p-5 space-y-3.5">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div>
-              <h2 class="font-display text-sm sm:text-base font-bold text-white">Link Raw cho Loadstring (Chạy thật)</h2>
-              <p class="text-[11px] text-slate-400">Hỗ trợ GitHub Pages tĩnh (raw/&lt;id&gt;.lua) &amp; Worker KV</p>
-            </div>
-            <div class="inline-flex rounded-xl bg-[#041122] border-2 border-slate-950 p-0.5 text-xs">
-              <button id="modeGhPagesBtn" type="button" class="px-2.5 py-1 rounded-lg font-semibold bg-sky-600 text-white cursor-pointer">
-                GitHub Pages
-              </button>
-              <button id="modeWorkerBtn" type="button" class="px-2.5 py-1 rounded-lg font-semibold text-slate-300 cursor-pointer">
-                Worker KV
+            <div class="mx-auto flex max-w-sm gap-2">
+              <input id="unlockInput" type="password" class="w-full rounded-xl border border-amber-500/40 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-400" placeholder="Nhập mật khẩu..." />
+              <button id="btnUnlock" type="button" class="shrink-0 rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:bg-amber-300">
+                Mở khoá
               </button>
             </div>
           </div>
 
-          <div id="ghPagesFields" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input
-              id="ghUserInput"
-              type="text"
-              placeholder="GitHub user (vd: tawxm)"
-              class="bg-[#041122] border-2 border-slate-950 focus:border-sky-400 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none"
-            />
-            <input
-              id="ghRepoInput"
-              type="text"
-              placeholder="Repo (vd: luau-raw)"
-              class="bg-[#041122] border-2 border-slate-950 focus:border-sky-400 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none"
-            />
+          <!-- Textarea -->
+          <div id="editorWrap" class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="scriptCode" class="text-xs font-medium text-slate-400">Nội dung Script (Luau / Lua)</label>
+              <button id="btnCopyCode" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700">
+                Copy Code
+              </button>
+            </div>
+            <textarea id="scriptCode" rows="13" class="code-area w-full rounded-xl border border-slate-700 bg-slate-950 p-4 font-mono text-sm leading-relaxed text-emerald-300 outline-none focus:border-cyan-500"></textarea>
           </div>
+        </section>
 
-          <div id="workerFields" class="hidden space-y-2">
-            <input
-              id="workerBaseInput"
-              type="text"
-              placeholder="https://worker.tawxm.dev/raw"
-              class="w-full bg-[#041122] border-2 border-slate-950 focus:border-sky-400 rounded-xl px-3 py-2 text-xs font-mono text-white outline-none"
-            />
-            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-              <input id="embedKeyInLoadstringToggle" type="checkbox" class="rounded text-sky-500" />
-              <span>Kèm &amp;key= mật khẩu vào loadstring (nếu Worker bật check key)</span>
+        <!-- Output Raw & Loadstring -->
+        <section class="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-5 shadow-lg space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-semibold text-white">Link Raw & Loadstring (Chạy thật)</h2>
+            <label class="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+              <input id="gateLoadstring" type="checkbox" class="h-4 w-4 rounded border-slate-600 bg-slate-900 text-cyan-500" checked />
+              Kèm kiểm tra mật khẩu trong Loadstring
             </label>
           </div>
 
-          <div class="space-y-1.5">
+          <div class="rounded-xl border border-slate-800 bg-slate-950 p-3.5 space-y-2">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">URL Raw</span>
-              <button id="copyRawUrlBtn" type="button" class="text-xs font-semibold text-sky-300 hover:text-sky-200 cursor-pointer">
-                Copy URL
-              </button>
+              <span class="text-xs font-semibold text-cyan-300">URL RAW ĐANG DÙNG</span>
+              <div class="flex gap-3">
+                <a id="openRawLink" href="#" target="_blank" rel="noopener" class="text-xs font-medium text-emerald-400 hover:underline">Mở Raw</a>
+                <button id="btnCopyRawUrl" type="button" class="text-xs font-medium text-cyan-400 hover:underline">Copy URL</button>
+              </div>
             </div>
-            <input
-              id="rawUrlOutput"
-              type="text"
-              readonly
-              class="w-full bg-[#041122] border-2 border-slate-950 rounded-xl px-3 py-2 text-xs font-mono text-cyan-200 outline-none"
-            />
+            <div id="rawUrlText" class="break-all font-mono text-xs text-slate-200"></div>
           </div>
 
-          <div class="space-y-1.5">
+          <div class="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-2.5">
             <div class="flex items-center justify-between">
-              <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Luau Loadstring</span>
-              <button id="copyLoadstringBtn" type="button" class="text-xs font-semibold text-emerald-300 hover:text-emerald-200 cursor-pointer">
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-300">Luau Loadstring</span>
+              <button id="btnCopyLoadstring" type="button" class="rounded-lg bg-emerald-500 px-3 py-1 text-xs font-semibold text-slate-950 hover:bg-emerald-400">
                 Copy Loadstring
               </button>
             </div>
-            <textarea
-              id="loadstringOutput"
-              rows="3"
-              readonly
-              class="w-full bg-[#041122] border-2 border-slate-950 rounded-xl p-3 text-xs font-mono text-emerald-200 outline-none resize-none"
-            ></textarea>
+            <pre id="loadstringOutput" class="overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs leading-relaxed text-slate-100"></pre>
           </div>
-
-          <div class="rounded-xl bg-[#041122]/90 border border-sky-500/25 p-3 text-[11px] text-slate-300 leading-relaxed">
-            <strong class="text-sky-300">Lưu ý thực tế:</strong> Khoá mật khẩu SHA-256 trên web chặn người xem mở link <span class="font-mono">#pass=</span>. Để <span class="font-mono">HttpGet</span> chạy thật trên GitHub Pages, hãy tải <span class="font-mono">raw/&lt;id&gt;.lua</span> và đẩy đúng thư mục <span class="font-mono">raw/</span> lên repo (hoặc dùng Worker KV).
-          </div>
-        </div>
-
-        <!-- Worker & GitHub Actions Export -->
-        <div class="rounded-2xl bg-[#071d38]/95 cartoon-panel p-4 sm:p-5 space-y-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h2 class="font-display text-sm font-bold text-white">Code Deploy (Worker KV &amp; Actions)</h2>
-            <div class="flex items-center gap-1.5">
-              <button id="tabWorkerCodeBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-600 text-white cursor-pointer">
-                worker.js
-              </button>
-              <button id="tabActionsCodeBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#041122] text-slate-300 cursor-pointer">
-                publish-raw.yml
-              </button>
-              <button id="copyDeployCodeBtn" type="button" class="cartoon-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 text-white cursor-pointer">
-                Copy
-              </button>
-            </div>
-          </div>
-          <pre id="deployCodePre" class="bg-[#041122] border-2 border-slate-950 rounded-xl p-3 text-[11px] font-mono text-slate-200 overflow-auto max-h-56 whitespace-pre"></pre>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <!-- Password-Gated Viewer Modal -->
-  <div id="rawModal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm p-4 flex items-center justify-center">
-    <div class="w-full max-w-3xl rounded-2xl bg-[#071d38] cartoon-panel overflow-hidden flex flex-col max-h-[88vh]">
-      <div class="px-4 py-3 bg-[#051529] border-b-2 border-slate-950 flex items-center justify-between gap-3 flex-wrap">
-        <div class="min-w-0">
-          <h3 id="rawModalTitle" class="font-display text-sm sm:text-base font-bold text-sky-200 truncate">Trình xem Script có Mật khẩu</h3>
-          <p id="rawModalEndpoint" class="font-mono text-[11px] text-slate-400 truncate"></p>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="copyRawModalBodyBtn" type="button" disabled class="cartoon-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 disabled:opacity-40 text-white cursor-pointer">
-            Sao chép script
-          </button>
-          <button id="closeRawModalBtn" type="button" class="cartoon-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#0b2a4f] hover:bg-[#103866] text-slate-200 cursor-pointer">
-            Đóng
-          </button>
-        </div>
-      </div>
-
-      <!-- Password Gate Box -->
-      <div id="viewerGatePanel" class="p-5 sm:p-6 space-y-3 bg-[#06182f] border-b-2 border-slate-950">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="text-xs font-semibold text-amber-200">
-            Script đang khoá — Nhập đúng mật khẩu để mở xem hoặc sao chép
-          </div>
-          <div id="viewerHintText" class="text-[11px] text-sky-300/90"></div>
-        </div>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input
-            id="viewerPasswordInput"
-            type="password"
-            placeholder="Nhập mật khẩu..."
-            class="flex-1 bg-[#041122] border-2 border-slate-950 focus:border-sky-400 rounded-xl px-3.5 py-2 font-mono text-xs sm:text-sm text-white outline-none"
-          />
-          <button id="unlockViewerBtn" type="button" class="cartoon-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
-            Mở khoá
-          </button>
-        </div>
-        <div id="viewerErrorBox" class="hidden rounded-xl bg-rose-950/80 border-2 border-rose-500/60 px-3.5 py-2.5 text-xs font-semibold text-rose-200">
-          Từ chối truy cập: Sai mật khẩu! Nội dung script đã bị ẩn hoàn toàn.
-        </div>
-      </div>
-
-      <pre id="rawModalBody" class="p-4 font-mono text-xs text-slate-500 bg-[#041122] overflow-auto flex-1 whitespace-pre-wrap select-none">[ĐÃ KHOÁ — NHẬP ĐÚNG MẬT KHẨU ĐỂ XEM SCRIPT]</pre>
+        </section>
+      </main>
     </div>
   </div>
 
   <script>
     (function () {
-      const STORAGE_KEY = 'tawxm_luau_raw_studio_v1';
-      const DEVICE_KEY = 'tawxm_device_id_v1';
+      const STORAGE_KEY = 'luau_raw_vault_full_v1';
 
-      const SAMPLE_SCRIPT = [
-        'local Players = game:GetService("Players")',
-        'local player = Players.LocalPlayer',
-        'print("Loaded SailorPieceHub for", player.Name)',
-      ].join('\n');
-
-      function randomDigits(len = 12) {
-        let out = '';
-        for (let i = 0; i < len; i++) out += Math.floor(Math.random() * 10);
-        return out;
+      async function sha256(text) {
+        const enc = new TextEncoder().encode(String(text || ''));
+        const buf = await crypto.subtle.digest('SHA-256', enc);
+        return Array.from(new Uint8Array(buf))
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join('');
       }
 
-      function getOrCreateDeviceId() {
-        try {
-          let id = localStorage.getItem(DEVICE_KEY);
-          if (!id) {
-            id = 'dev_' + randomDigits(10);
-            localStorage.setItem(DEVICE_KEY, id);
-          }
-          return id;
-        } catch (e) {
-          return 'dev_session';
-        }
+      function generateRawId() {
+        return `${Math.floor(100000 + Math.random() * 900000)}${Math.floor(100000 + Math.random() * 900000)}`;
       }
 
-      const state = {
-        name: 'SailorPieceHub',
-        code: SAMPLE_SCRIPT,
-        rawDigits: randomDigits(12),
-        lockedDigits: false,
-        passHash: '',
-        passHint: '',
-        plainPasswordDraft: '',
-        hostMode: 'ghpages',
-        ghUser: 'tawxm',
-        ghRepo: 'luau-raw',
-        workerUrl: 'https://worker.tawxm.dev/raw',
-        embedKeyInLoadstring: false,
-        stripComments: true,
-        cacheBuster: true,
-        blockMyDevice: false,
-        deployTab: 'worker',
-        library: [],
-        viewerPayload: null,
-        viewerUnlockedCode: '',
-        deviceId: getOrCreateDeviceId(),
-      };
-
-      const els = {
-        scriptNameInput: document.getElementById('scriptNameInput'),
-        fileUploadInput: document.getElementById('fileUploadInput'),
-        pasteBtn: document.getElementById('pasteBtn'),
-        clearEditorBtn: document.getElementById('clearEditorBtn'),
-        loadSampleBtn: document.getElementById('loadSampleBtn'),
-        saveLibraryBtn: document.getElementById('saveLibraryBtn'),
-        defaultRawLabel: document.getElementById('defaultRawLabel'),
-        lockDigitsBtn: document.getElementById('lockDigitsBtn'),
-        regenDigitsBtn: document.getElementById('regenDigitsBtn'),
-        editorDropzone: document.getElementById('editorDropzone'),
-        dropStatusText: document.getElementById('dropStatusText'),
-        editorStats: document.getElementById('editorStats'),
-        lineNumbers: document.getElementById('lineNumbers'),
-        scriptEditor: document.getElementById('scriptEditor'),
-        stripCommentsToggle: document.getElementById('stripCommentsToggle'),
-        cacheBusterToggle: document.getElementById('cacheBusterToggle'),
-        downloadRawFileBtn: document.getElementById('downloadRawFileBtn'),
-        copyRawTextBtn: document.getElementById('copyRawTextBtn'),
-        libraryList: document.getElementById('libraryList'),
-        exportJsonBtn: document.getElementById('exportJsonBtn'),
-        importJsonInput: document.getElementById('importJsonInput'),
-        passStatusBadge: document.getElementById('passStatusBadge'),
-        scriptPasswordInput: document.getElementById('scriptPasswordInput'),
-        togglePasswordVisBtn: document.getElementById('togglePasswordVisBtn'),
-        passwordHintInput: document.getElementById('passwordHintInput'),
-        savePasswordBtn: document.getElementById('savePasswordBtn'),
-        clearPasswordBtn: document.getElementById('clearPasswordBtn'),
-        copyShareLinkBtn: document.getElementById('copyShareLinkBtn'),
-        openLockedViewerBtn: document.getElementById('openLockedViewerBtn'),
-        deviceIdDisplay: document.getElementById('deviceIdDisplay'),
-        blockMyDeviceToggle: document.getElementById('blockMyDeviceToggle'),
-        modeGhPagesBtn: document.getElementById('modeGhPagesBtn'),
-        modeWorkerBtn: document.getElementById('modeWorkerBtn'),
-        ghPagesFields: document.getElementById('ghPagesFields'),
-        workerFields: document.getElementById('workerFields'),
-        ghUserInput: document.getElementById('ghUserInput'),
-        ghRepoInput: document.getElementById('ghRepoInput'),
-        workerBaseInput: document.getElementById('workerBaseInput'),
-        embedKeyInLoadstringToggle: document.getElementById('embedKeyInLoadstringToggle'),
-        rawUrlOutput: document.getElementById('rawUrlOutput'),
-        copyRawUrlBtn: document.getElementById('copyRawUrlBtn'),
-        loadstringOutput: document.getElementById('loadstringOutput'),
-        copyLoadstringBtn: document.getElementById('copyLoadstringBtn'),
-        tabWorkerCodeBtn: document.getElementById('tabWorkerCodeBtn'),
-        tabActionsCodeBtn: document.getElementById('tabActionsCodeBtn'),
-        copyDeployCodeBtn: document.getElementById('copyDeployCodeBtn'),
-        deployCodePre: document.getElementById('deployCodePre'),
-        rawModal: document.getElementById('rawModal'),
-        rawModalTitle: document.getElementById('rawModalTitle'),
-        rawModalEndpoint: document.getElementById('rawModalEndpoint'),
-        copyRawModalBodyBtn: document.getElementById('copyRawModalBodyBtn'),
-        closeRawModalBtn: document.getElementById('closeRawModalBtn'),
-        viewerGatePanel: document.getElementById('viewerGatePanel'),
-        viewerHintText: document.getElementById('viewerHintText'),
-        viewerPasswordInput: document.getElementById('viewerPasswordInput'),
-        unlockViewerBtn: document.getElementById('unlockViewerBtn'),
-        viewerErrorBox: document.getElementById('viewerErrorBox'),
-        rawModalBody: document.getElementById('rawModalBody'),
-        toastBanner: document.getElementById('toastBanner'),
-        toastText: document.getElementById('toastText'),
-        closeToastBtn: document.getElementById('closeToastBtn'),
-      };
-
-      function showToast(msg, type = 'info') {
-        const colors = {
-          info: 'bg-sky-950/95 text-sky-100',
-          success: 'bg-emerald-950/95 text-emerald-100',
-          error: 'bg-rose-950/95 text-rose-100',
-        };
-        els.toastBanner.className = `rounded-xl px-4 py-2.5 text-xs sm:text-sm font-semibold border-2 border-slate-950 flex items-center justify-between gap-3 ${colors[type] || colors.info}`;
-        els.toastText.textContent = msg;
-        els.toastBanner.classList.remove('hidden');
-      }
-
-      async function copyText(text, label = 'Đã sao chép') {
-        try {
-          if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(text);
-          } else {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
-          }
-          showToast(label, 'success');
-        } catch (err) {
-          showToast('Không thể sao chép tự động', 'error');
-        }
-      }
-
-      async function sha256Hex(str) {
-        const text = String(str || '');
-        if (!text) return '';
-        if (window.crypto && window.crypto.subtle) {
-          const buf = new TextEncoder().encode(text);
-          const digest = await window.crypto.subtle.digest('SHA-256', buf);
-          return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
-        }
-        let h = 2166136261;
-        for (let i = 0; i < text.length; i++) {
-          h ^= text.charCodeAt(i);
-          h = Math.imul(h, 16777619);
-        }
-        return (h >>> 0).toString(16).padStart(8, '0');
-      }
-
-      function stripLuauComments(src) {
-        return String(src || '')
-          .replace(/--\[(=*)\[[\s\S]*?\]\1\]/g, '')
-          .replace(/--[^\r\n]*/g, '')
-          .replace(/\n{3,}/g, '\n\n')
-          .trim();
-      }
-
-      function getCleanRawCode() {
-        return state.stripComments ? stripLuauComments(state.code) : String(state.code || '');
-      }
-
-      function encodeBase64Utf8(str) {
-        const bytes = new TextEncoder().encode(String(str || ''));
-        let bin = '';
-        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      }
-
-      function decodeBase64Utf8(b64) {
-        const norm = String(b64 || '').replace(/-/g, '+').replace(/_/g, '/');
-        const pad = norm + '='.repeat((4 - (norm.length % 4)) % 4);
-        const bin = atob(pad);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        return new TextDecoder().decode(bytes);
-      }
-
-      function buildShareLink(code, digits, passHash, hint) {
-        const payload = JSON.stringify({
-          id: digits,
-          code,
-          hash: passHash || '',
-          hint: hint || '',
-        });
-        const tag = passHash ? 'pass' : 'raw';
-        return `${window.location.origin}${window.location.pathname}#${tag}=${encodeBase64Utf8(payload)}`;
-      }
-
-      function parseShareHash(hashStr) {
-        const raw = String(hashStr || '').replace(/^#/, '');
-        const match = raw.match(/^(pass|raw)=(.+)$/);
-        if (!match) return null;
-        try {
-          const data = JSON.parse(decodeBase64Utf8(match[2]));
-          if (!data || typeof data.code !== 'string') return null;
-          return {
-            type: match[1],
-            id: String(data.id || ''),
-            code: data.code,
-            hash: String(data.hash || ''),
-            hint: String(data.hint || ''),
-          };
-        } catch (e) {
-          return null;
-        }
-      }
-
-      function buildRawUrl() {
-        const digits = state.rawDigits;
-        if (state.hostMode === 'worker') {
-          const base = (state.workerUrl || 'https://worker.tawxm.dev/raw').trim().replace(/\/+$/, '');
-          const sep = base.includes('?') ? '&' : '?';
-          let url = `${base}${sep}id=${digits}`;
-          if (state.embedKeyInLoadstring && state.plainPasswordDraft) {
-            url += `&key=${encodeURIComponent(state.plainPasswordDraft)}`;
-          }
-          if (state.cacheBuster) url += `&_t="..tostring(os.clock()).."`;
-          return url;
-        }
-        const user = (state.ghUser || 'tawxm').trim().replace(/^\/+|\/+$/g, '');
-        const repo = (state.ghRepo || 'luau-raw').trim().replace(/^\/+|\/+$/g, '');
-        const base = `https://${user}.github.io/${repo}/raw/${digits}.lua`;
-        return state.cacheBuster ? `${base}?v="..tostring(math.random(1000,9999)).."` : base;
-      }
-
-      function buildLoadstring() {
-        const url = buildRawUrl();
-        if (state.hostMode === 'worker' && state.cacheBuster) {
-          const cleanBase = url.replace(/&_t="\.\.tostring\(os\.clock\(\)\)\.\."$/, '');
-          return `loadstring(game:HttpGet("${cleanBase}&_t="..tostring(os.clock())))()`;
-        }
-        if (state.hostMode === 'ghpages' && state.cacheBuster) {
-          const cleanBase = url.replace(/\?v="\.\.tostring\(math\.random\(1000,9999\)\)\.\."$/, '');
-          return `loadstring(game:HttpGet("${cleanBase}?v="..tostring(math.random(1000,9999))))()`;
-        }
-        return `loadstring(game:HttpGet("${url}"))()`;
-      }
-
-      function buildWorkerScript(digits, passHash) {
-        const safeHash = passHash || '';
-        return `export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    const id = (url.searchParams.get("id") || "${digits}").replace(/\\D/g, "");
-    const key = url.searchParams.get("key") || "";
-    const requiredHash = "${safeHash}";
-
-    if (requiredHash) {
-      const enc = new TextEncoder().encode(key);
-      const buf = await crypto.subtle.digest("SHA-256", enc);
-      const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-      if (hex !== requiredHash) {
-        return new Response("return", { status: 403 });
-      }
-    }
-
-    if (request.method === "POST" || request.method === "PUT") {
-      if (!id || !env.SCRIPTS) {
-        return new Response("Missing id or KV binding", { status: 400 });
-      }
-      const body = await request.text();
-      await env.SCRIPTS.put("raw.tawxm." + id + ".lua", body);
-      return new Response(JSON.stringify({ ok: true, id }), {
-        status: 200,
-        headers: { "Content-Type": "application/json; charset=utf-8" }
-      });
-    }
-
-    const kvCode = env.SCRIPTS ? await env.SCRIPTS.get("raw.tawxm." + id + ".lua") : null;
-    if (kvCode) {
-      return new Response(kvCode, {
-        headers: { "Content-Type": "text/plain; charset=utf-8" }
-      });
-    }
-
-    return new Response("return", {
-      status: 404,
-      headers: { "Content-Type": "text/plain; charset=utf-8" }
-    });
-  }
-};`;
-      }
-
-      function buildActionsYaml() {
-        return `name: Publish Luau Raw
-on:
-  push:
-    branches: [ main ]
-jobs:
-  pages:
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: '.'
-      - uses: actions/deploy-pages@v4`;
-      }
-
-      function persistState() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            name: state.name,
-            code: state.code,
-            rawDigits: state.rawDigits,
-            lockedDigits: state.lockedDigits,
-            passHash: state.passHash,
-            passHint: state.passHint,
-            hostMode: state.hostMode,
-            ghUser: state.ghUser,
-            ghRepo: state.ghRepo,
-            workerUrl: state.workerUrl,
-            embedKeyInLoadstring: state.embedKeyInLoadstring,
-            stripComments: state.stripComments,
-            cacheBuster: state.cacheBuster,
-            blockMyDevice: state.blockMyDevice,
-            library: state.library,
-          }));
-        } catch (e) {}
-      }
-
-      function loadState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const saved = JSON.parse(raw);
-          Object.assign(state, {
-            name: saved.name || state.name,
-            code: typeof saved.code === 'string' ? saved.code : state.code,
-            rawDigits: /^\d{6,18}$/.test(saved.rawDigits || '') ? saved.rawDigits : state.rawDigits,
-            lockedDigits: Boolean(saved.lockedDigits),
-            passHash: saved.passHash || '',
-            passHint: saved.passHint || '',
-            hostMode: saved.hostMode === 'worker' ? 'worker' : 'ghpages',
-            ghUser: saved.ghUser || state.ghUser,
-            ghRepo: saved.ghRepo || state.ghRepo,
-            workerUrl: saved.workerUrl || state.workerUrl,
-            embedKeyInLoadstring: Boolean(saved.embedKeyInLoadstring),
-            stripComments: saved.stripComments !== false,
-            cacheBuster: saved.cacheBuster !== false,
-            blockMyDevice: Boolean(saved.blockMyDevice),
-            library: Array.isArray(saved.library) ? saved.library : [],
-          });
-        } catch (e) {}
-      }
-
-      function syncLineNumbers() {
-        const lines = String(state.code || '').split('\n').length;
-        let out = '';
-        for (let i = 1; i <= lines; i++) out += i + '\n';
-        els.lineNumbers.textContent = out;
-        els.lineNumbers.scrollTop = els.scriptEditor.scrollTop;
-        els.editorStats.textContent = `${lines} dòng • ${state.code.length} ký tự`;
-      }
-
-      function renderLibrary() {
-        if (!state.library.length) {
-          els.libraryList.innerHTML = '<div class="col-span-full text-xs text-slate-400 bg-[#041122] border border-slate-800 rounded-xl p-3">Chưa có script nào trong thư viện.</div>';
-          return;
-        }
-        els.libraryList.innerHTML = state.library.map((item, idx) => `
-          <div class="rounded-xl bg-[#041122] border-2 border-slate-950 p-3 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-white truncate">${escapeHtml(item.name || 'Script')}</div>
-              <div class="font-mono text-[10px] text-cyan-300 truncate">raw.tawxm.${escapeHtml(item.rawDigits)}.lua</div>
-              <div class="text-[10px] text-slate-400">${item.passHash ? 'Có MK SHA-256' : 'Không MK'}</div>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button data-load-idx="${idx}" type="button" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-sky-600 text-white cursor-pointer">Nạp</button>
-              <button data-del-idx="${idx}" type="button" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-rose-500/25 text-rose-200 cursor-pointer">Xoá</button>
-            </div>
-          </div>
-        `).join('');
-      }
-
-      function escapeHtml(s) {
-        return String(s || '')
+      function escapeHtml(str) {
+        return String(str || '')
           .replace(/&/g, '&amp;')
           .replace(/</g, '&lt;')
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;');
       }
 
-      function renderAll() {
-        els.scriptNameInput.value = state.name;
-        els.scriptEditor.value = state.code;
-        els.defaultRawLabel.textContent = `https://raw.tawxm.${state.rawDigits}.lua`;
-        els.lockDigitsBtn.textContent = state.lockedDigits ? 'Đã khoá' : 'Khoá số';
-        els.lockDigitsBtn.className = state.lockedDigits
-          ? 'cartoon-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 cursor-pointer'
-          : 'cartoon-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-[#0b2a4f] text-sky-200 cursor-pointer';
-
-        els.stripCommentsToggle.checked = state.stripComments;
-        els.cacheBusterToggle.checked = state.cacheBuster;
-        els.downloadRawFileBtn.textContent = `Tải raw/${state.rawDigits}.lua`;
-
-        if (state.passHash) {
-          els.passStatusBadge.textContent = 'Đã khoá MK';
-          els.passStatusBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/25 text-emerald-200 border border-slate-950';
-        } else {
-          els.passStatusBadge.textContent = 'Chưa đặt MK';
-          els.passStatusBadge.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-200 border border-slate-950';
-        }
-        els.passwordHintInput.value = state.passHint;
-
-        els.deviceIdDisplay.textContent = state.deviceId;
-        els.blockMyDeviceToggle.checked = state.blockMyDevice;
-
-        const isWorker = state.hostMode === 'worker';
-        els.modeGhPagesBtn.className = !isWorker
-          ? 'px-2.5 py-1 rounded-lg font-semibold bg-sky-600 text-white cursor-pointer'
-          : 'px-2.5 py-1 rounded-lg font-semibold text-slate-300 cursor-pointer';
-        els.modeWorkerBtn.className = isWorker
-          ? 'px-2.5 py-1 rounded-lg font-semibold bg-sky-600 text-white cursor-pointer'
-          : 'px-2.5 py-1 rounded-lg font-semibold text-slate-300 cursor-pointer';
-        els.ghPagesFields.classList.toggle('hidden', isWorker);
-        els.workerFields.classList.toggle('hidden', !isWorker);
-
-        els.ghUserInput.value = state.ghUser;
-        els.ghRepoInput.value = state.ghRepo;
-        els.workerBaseInput.value = state.workerUrl;
-        els.embedKeyInLoadstringToggle.checked = state.embedKeyInLoadstring;
-
-        els.rawUrlOutput.value = buildRawUrl();
-        els.loadstringOutput.value = buildLoadstring();
-
-        const isWorkerTab = state.deployTab === 'worker';
-        els.tabWorkerCodeBtn.className = isWorkerTab
-          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-600 text-white cursor-pointer'
-          : 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#041122] text-slate-300 cursor-pointer';
-        els.tabActionsCodeBtn.className = !isWorkerTab
-          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-600 text-white cursor-pointer'
-          : 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#041122] text-slate-300 cursor-pointer';
-        els.deployCodePre.textContent = isWorkerTab
-          ? buildWorkerScript(state.rawDigits, state.passHash)
-          : buildActionsYaml();
-
-        syncLineNumbers();
-        renderLibrary();
-        persistState();
-      }
-
-      function setViewerLockedState(locked, errorMsg) {
-        if (locked) {
-          els.rawModalBody.textContent = '[ĐÃ KHOÁ — NHẬP ĐÚNG MẬT KHẨU ĐỂ XEM SCRIPT]';
-          els.rawModalBody.className = 'p-4 font-mono text-xs text-slate-500 bg-[#041122] overflow-auto flex-1 whitespace-pre-wrap select-none';
-          els.copyRawModalBodyBtn.disabled = true;
-          if (errorMsg) {
-            els.viewerErrorBox.textContent = errorMsg;
-            els.viewerErrorBox.classList.remove('hidden');
-          }
-        } else {
-          els.viewerErrorBox.classList.add('hidden');
-          els.rawModalBody.textContent = state.viewerUnlockedCode || '';
-          els.rawModalBody.className = 'p-4 font-mono text-xs text-emerald-200 bg-[#041122] overflow-auto flex-1 whitespace-pre-wrap select-text';
-          els.copyRawModalBodyBtn.disabled = false;
+      function copyText(text, label = 'Đã copy') {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(label, 'success');
+        } catch (err) {
+          showToast('Không thể copy tự động', 'error');
         }
       }
 
-      function openPasswordViewer(payload) {
-        state.viewerPayload = payload;
-        state.viewerUnlockedCode = '';
-        els.viewerPasswordInput.value = '';
-        els.rawModalTitle.textContent = `Trình xem — ${state.name || 'Script'}`;
-        els.rawModalEndpoint.textContent = `https://raw.tawxm.${payload.id || state.rawDigits}.lua`;
-
-        if (state.blockMyDevice) {
-          els.viewerGatePanel.classList.add('hidden');
-          setViewerLockedState(true, 'Thiết bị này đang bật Chặn ĐT.');
-          els.rawModal.classList.remove('hidden');
-          return;
-        }
-
-        if (!payload.hash) {
-          els.viewerGatePanel.classList.add('hidden');
-          state.viewerUnlockedCode = payload.code;
-          setViewerLockedState(false);
-          els.rawModal.classList.remove('hidden');
-          return;
-        }
-
-        els.viewerGatePanel.classList.remove('hidden');
-        els.viewerHintText.textContent = payload.hint ? `Gợi ý: ${payload.hint}` : 'Có bảo vệ SHA-256';
-        setViewerLockedState(true);
-        els.viewerErrorBox.classList.add('hidden');
-        els.rawModal.classList.remove('hidden');
-        els.viewerPasswordInput.focus();
+      function showToast(msg, type = 'info') {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.className = 'fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border px-4 py-3 text-sm shadow-2xl backdrop-blur ';
+        if (type === 'error') el.className += 'border-rose-500/50 bg-rose-950/95 text-rose-100';
+        else if (type === 'success') el.className += 'border-emerald-500/50 bg-emerald-950/95 text-emerald-100';
+        else el.className += 'border-slate-700 bg-slate-900/95 text-slate-100';
+        el.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.add('hidden'), 2800);
       }
 
-      function handleUploadedFile(file) {
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          state.code = String(reader.result || '');
-          const baseName = file.name.replace(/\.(lua|luau|txt)$/i, '');
-          if (baseName) state.name = baseName;
-          els.dropStatusText.textContent = `Đã tải: ${file.name}`;
-          renderAll();
-          showToast(`Đã tải file ${file.name}`, 'success');
+      function createDefaultState() {
+        return {
+          uploadMode: 'pastebin_proxy',
+          workerBase: 'https://tawxm-raw.workers.dev',
+          workerApiKey: '',
+          pastebinKey: 'D2s1lVeQqu7ndxc3YsJPMwWcCNJC8X40',
+          autoOpenRaw: false,
+          owner: 'tawxm',
+          repo: 'tawxmraw',
+          gateLoadstring: true,
+          activeId: 'script_1',
+          unlockedIds: ['script_1'],
+          createdLinks: [],
+          scripts: [
+            {
+              id: 'script_1',
+              name: 'Demo Hub Script',
+              rawId: '688545052156',
+              rawUrl: '',
+              passwordHash: '',
+              code: '-- Script mẫu\nprint("Loaded from Tawxm Raw Vault!")',
+            },
+          ],
         };
-        reader.onerror = () => showToast('Không đọc được file', 'error');
-        reader.readAsText(file);
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.scripts) || parsed.scripts.length === 0) {
+            return createDefaultState();
+          }
+          return Object.assign(createDefaultState(), parsed);
+        } catch (err) {
+          return createDefaultState();
+        }
+      }
+
+      let state = loadState();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          showToast('Lỗi lưu localStorage', 'error');
+        }
+      }
+
+      function getActiveScript() {
+        return state.scripts.find((s) => s.id === state.activeId) || state.scripts[0];
+      }
+
+      function isUnlocked(script) {
+        if (!script || !script.passwordHash) return true;
+        return Array.isArray(state.unlockedIds) && state.unlockedIds.includes(script.id);
+      }
+
+      function getEffectiveRawUrl(script) {
+        if (script.rawUrl && script.rawUrl.trim()) return script.rawUrl.trim();
+        const owner = (state.owner || 'tawxm').trim();
+        const repo = (state.repo || 'tawxmraw').trim();
+        const id = (script.rawId || '688545052156').trim();
+        return `https://${owner}.github.io/${repo}/raw/${id}.lua`;
+      }
+
+      function buildLoadstring(script) {
+        const rawUrl = getEffectiveRawUrl(script);
+        const sep = rawUrl.includes('?') ? '&' : '?';
+        const httpExpr = `game:HttpGet("${rawUrl}${sep}v="..tostring(math.random(1000,9999)))`;
+
+        if (state.gateLoadstring && script.passwordHash) {
+          const expectedHash = String(script.passwordHash).replace(/"/g, '\\"');
+          return [
+            `local EXPECTED_HASH = "${expectedHash}"`,
+            `local pass = tostring(getgenv and getgenv().SCRIPT_PASS or _G.SCRIPT_PASS or "")`,
+            `if pass == "" then warn("[Vault] Thieu _G.SCRIPT_PASS") return end`,
+            `if pass ~= EXPECTED_HASH then warn("[Vault] Sai mat khau/hash!") return end`,
+            `loadstring(${httpExpr})()`,
+          ].join('\n');
+        }
+
+        return `loadstring(${httpExpr})()`;
+      }
+
+      function pushCreatedLink(url, label) {
+        if (!url) return;
+        state.createdLinks = [
+          { url, label: label || url, time: Date.now() },
+          ...(state.createdLinks || []).filter((x) => x.url !== url),
+        ].slice(0, 12);
+      }
+
+      function render() {
+        const script = getActiveScript();
+        const unlocked = isUnlocked(script);
+
+        document.getElementById('scriptCount').textContent = String(state.scripts.length);
+        document.getElementById('uploadMode').value = state.uploadMode || 'pastebin_proxy';
+        document.getElementById('workerBase').value = state.workerBase || '';
+        document.getElementById('workerApiKey').value = state.workerApiKey || '';
+        document.getElementById('pastebinKey').value = state.pastebinKey || '';
+        document.getElementById('autoOpenRaw').checked = Boolean(state.autoOpenRaw);
+        document.getElementById('pastebinKeyWrap').classList.toggle('hidden', state.uploadMode !== 'pastebin_proxy');
+
+        document.getElementById('ghUser').value = state.owner || '';
+        document.getElementById('ghRepo').value = state.repo || '';
+        document.getElementById('rawId').value = script.rawId || '';
+        document.getElementById('scriptName').value = script.name || '';
+        document.getElementById('gateLoadstring').checked = Boolean(state.gateLoadstring);
+
+        const badge = document.getElementById('lockBadge');
+        if (script.passwordHash) {
+          badge.textContent = unlocked ? 'Đã mở khoá' : 'Đang khoá MK';
+          badge.className = unlocked
+            ? 'rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/30'
+            : 'rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300 ring-1 ring-amber-500/30';
+        } else {
+          badge.textContent = 'Không khoá';
+          badge.className = 'rounded-full bg-slate-800 px-2.5 py-0.5 text-xs font-semibold text-slate-400';
+        }
+        document.getElementById('hashPreview').textContent = script.passwordHash || 'Chưa đặt';
+
+        const unlockBox = document.getElementById('unlockBox');
+        const editorWrap = document.getElementById('editorWrap');
+        const codeEl = document.getElementById('scriptCode');
+        if (unlocked) {
+          unlockBox.classList.add('hidden');
+          editorWrap.classList.remove('hidden');
+          codeEl.value = script.code || '';
+        } else {
+          unlockBox.classList.remove('hidden');
+          editorWrap.classList.add('hidden');
+          codeEl.value = '';
+        }
+
+        const listEl = document.getElementById('scriptList');
+        listEl.innerHTML = '';
+        state.scripts.forEach((item) => {
+          const active = item.id === script.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className =
+            'flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm transition ' +
+            (active
+              ? 'border-cyan-500/60 bg-cyan-500/15 text-white'
+              : 'border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-700 hover:bg-slate-900');
+          btn.innerHTML = `
+            <span class="truncate font-medium">${escapeHtml(item.name || 'Untitled')}</span>
+            <span class="ml-2 shrink-0 font-mono text-[11px] ${item.passwordHash ? 'text-amber-300' : 'text-slate-500'}">
+              ${item.passwordHash ? 'MK' : 'RAW'}
+            </span>
+          `;
+          btn.addEventListener('click', () => {
+            state.activeId = item.id;
+            saveState();
+            render();
+          });
+          listEl.appendChild(btn);
+        });
+
+        const linksEl = document.getElementById('createdLinks');
+        linksEl.innerHTML = '';
+        const links = state.createdLinks || [];
+        if (!links.length) {
+          linksEl.innerHTML = '<span class="text-slate-500">Chưa có link raw nào được upload.</span>';
+        } else {
+          links.forEach((item) => {
+            const a = document.createElement('a');
+            a.href = item.url;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.className = 'rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 font-mono text-cyan-200 hover:bg-cyan-500/20';
+            a.textContent = item.url;
+            linksEl.appendChild(a);
+          });
+        }
+
+        const rawUrl = getEffectiveRawUrl(script);
+        document.getElementById('rawUrlText').textContent = rawUrl;
+        document.getElementById('openRawLink').href = rawUrl;
+        document.getElementById('loadstringOutput').textContent = buildLoadstring(script);
+      }
+
+      async function uploadPublic() {
+        const script = getActiveScript();
+        if (!isUnlocked(script)) {
+          showToast('Hãy mở khoá mật khẩu trước khi upload', 'error');
+          return;
+        }
+        const code = document.getElementById('scriptCode').value || script.code || '';
+        if (!code.trim()) {
+          showToast('Script đang trống', 'error');
+          return;
+        }
+
+        const mode = state.uploadMode || 'pastebin_proxy';
+        if (mode === 'manual_gh') {
+          const url = getEffectiveRawUrl(script);
+          pushCreatedLink(url, script.name);
+          saveState();
+          render();
+          showToast('Đã cập nhật link GitHub Pages', 'success');
+          return;
+        }
+
+        const workerBase = (state.workerBase || '').trim().replace(/\/+$/, '');
+        if (!workerBase) {
+          showToast('Nhập Worker Base URL trước', 'error');
+          return;
+        }
+
+        const headers = { 'Content-Type': 'application/json' };
+        if (state.workerApiKey) {
+          headers['Authorization'] = `Bearer ${state.workerApiKey.trim()}`;
+        }
+
+        const btn = document.getElementById('btnUploadPublic');
+        btn.disabled = true;
+        btn.textContent = 'Đang upload...';
+
+        try {
+          let endpoint = `${workerBase}/api/upload`;
+          let payload = {
+            id: script.rawId,
+            name: script.name,
+            owner: state.owner || 'tawxm',
+            passHash: script.passwordHash || '',
+            code,
+          };
+
+          if (mode === 'pastebin_proxy') {
+            endpoint = `${workerBase}/api/pastebin`;
+            payload = {
+              name: `${(script.name || 'script').replace(/\s+/g, '_')}.lua`,
+              apiKey: (state.pastebinKey || '').trim(),
+              private: 1,
+              format: 'lua',
+              code,
+            };
+          }
+
+          const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(payload),
+          });
+          const data = await resp.json();
+          if (!resp.ok || !data.ok || !data.rawUrl) {
+            throw new Error(data.error || `HTTP ${resp.status}`);
+          }
+
+          script.code = code;
+          script.rawUrl = data.rawUrl;
+          if (data.id) script.rawId = String(data.id);
+          pushCreatedLink(data.rawUrl, script.name);
+          saveState();
+          render();
+          showToast('Upload thành công! Đã lấy link Raw', 'success');
+
+          if (state.autoOpenRaw) {
+            window.open(data.rawUrl, '_blank', 'noopener');
+          }
+        } catch (err) {
+          showToast(`Upload lỗi: ${err.message}`, 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Upload Public & Lấy Raw';
+        }
       }
 
       // Events
-      els.scriptNameInput.addEventListener('input', (e) => { state.name = e.target.value; persistState(); });
-      els.scriptEditor.addEventListener('input', (e) => { state.code = e.target.value; renderAll(); });
-      els.scriptEditor.addEventListener('scroll', () => { els.lineNumbers.scrollTop = els.scriptEditor.scrollTop; });
+      document.getElementById('btnUploadPublic').addEventListener('click', uploadPublic);
 
-      els.fileUploadInput.addEventListener('change', (e) => handleUploadedFile(e.target.files && e.target.files[0]));
-      ['dragenter', 'dragover'].forEach((ev) => {
-        els.editorDropzone.addEventListener(ev, (e) => {
-          e.preventDefault();
-          els.editorDropzone.classList.add('drop-active');
+      document.getElementById('btnNewScript').addEventListener('click', () => {
+        const id = `script_${Date.now()}`;
+        state.scripts.unshift({
+          id,
+          name: `Script ${state.scripts.length + 1}`,
+          rawId: generateRawId(),
+          rawUrl: '',
+          passwordHash: '',
+          code: '-- Script mới\nprint("Hello")',
         });
-      });
-      ['dragleave', 'drop'].forEach((ev) => {
-        els.editorDropzone.addEventListener(ev, (e) => {
-          e.preventDefault();
-          els.editorDropzone.classList.remove('drop-active');
-          if (ev === 'drop' && e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
-            handleUploadedFile(e.dataTransfer.files[0]);
-          }
-        });
+        state.activeId = id;
+        state.unlockedIds = Array.from(new Set([...(state.unlockedIds || []), id]));
+        saveState();
+        render();
       });
 
-      els.pasteBtn.addEventListener('click', async () => {
-        try {
-          const txt = await navigator.clipboard.readText();
-          if (txt) {
-            state.code = txt;
-            renderAll();
-            showToast('Đã dán script từ clipboard', 'success');
-          }
-        } catch (e) {
-          showToast('Hãy bấm giữ vào khung editor để dán', 'info');
+      document.getElementById('btnSaveScript').addEventListener('click', () => {
+        const script = getActiveScript();
+        if (!isUnlocked(script)) return showToast('Đang khoá MK', 'error');
+        script.name = document.getElementById('scriptName').value.trim() || 'Untitled';
+        script.rawId = document.getElementById('rawId').value.trim() || generateRawId();
+        script.code = document.getElementById('scriptCode').value;
+        saveState();
+        render();
+        showToast('Đã lưu script', 'success');
+      });
+
+      document.getElementById('btnDeleteScript').addEventListener('click', () => {
+        if (state.scripts.length <= 1) return showToast('Cần giữ ít nhất 1 script', 'error');
+        const script = getActiveScript();
+        state.scripts = state.scripts.filter((s) => s.id !== script.id);
+        state.activeId = state.scripts[0].id;
+        saveState();
+        render();
+      });
+
+      document.getElementById('btnGenId').addEventListener('click', () => {
+        const script = getActiveScript();
+        script.rawId = generateRawId();
+        script.rawUrl = '';
+        saveState();
+        render();
+      });
+
+      document.getElementById('btnSavePassword').addEventListener('click', async () => {
+        const script = getActiveScript();
+        const pass = document.getElementById('setPassword').value;
+        if (!pass) return showToast('Nhập mật khẩu trước', 'error');
+        script.passwordHash = await sha256(pass);
+        document.getElementById('setPassword').value = '';
+        state.unlockedIds = Array.from(new Set([...(state.unlockedIds || []), script.id]));
+        saveState();
+        render();
+        showToast('Đã đặt mật khẩu SHA-256', 'success');
+      });
+
+      document.getElementById('btnLockNow').addEventListener('click', () => {
+        const script = getActiveScript();
+        if (!script.passwordHash) return showToast('Chưa đặt MK', 'error');
+        state.unlockedIds = (state.unlockedIds || []).filter((id) => id !== script.id);
+        saveState();
+        render();
+      });
+
+      document.getElementById('btnClearPassword').addEventListener('click', () => {
+        const script = getActiveScript();
+        script.passwordHash = '';
+        state.unlockedIds = Array.from(new Set([...(state.unlockedIds || []), script.id]));
+        saveState();
+        render();
+      });
+
+      document.getElementById('btnUnlock').addEventListener('click', async () => {
+        const script = getActiveScript();
+        const hash = await sha256(document.getElementById('unlockInput').value);
+        if (hash === script.passwordHash) {
+          document.getElementById('unlockInput').value = '';
+          state.unlockedIds = Array.from(new Set([...(state.unlockedIds || []), script.id]));
+          saveState();
+          render();
+          showToast('Đã mở khoá', 'success');
+        } else {
+          showToast('Sai mật khẩu!', 'error');
         }
       });
 
-      els.clearEditorBtn.addEventListener('click', () => {
-        state.code = '';
-        renderAll();
-      });
-
-      els.loadSampleBtn.addEventListener('click', () => {
-        state.code = SAMPLE_SCRIPT;
-        renderAll();
-        showToast('Đã nạp script mẫu', 'info');
-      });
-
-      els.lockDigitsBtn.addEventListener('click', () => {
-        state.lockedDigits = !state.lockedDigits;
-        renderAll();
-      });
-
-      els.regenDigitsBtn.addEventListener('click', () => {
-        if (state.lockedDigits) {
-          showToast('Đang khoá số raw, hãy mở khoá trước', 'info');
-          return;
-        }
-        state.rawDigits = randomDigits(12);
-        renderAll();
-        showToast('Đã đổi số raw mới', 'success');
-      });
-
-      els.stripCommentsToggle.addEventListener('change', (e) => { state.stripComments = e.target.checked; renderAll(); });
-      els.cacheBusterToggle.addEventListener('change', (e) => { state.cacheBuster = e.target.checked; renderAll(); });
-
-      els.downloadRawFileBtn.addEventListener('click', () => {
-        const blob = new Blob([getCleanRawCode()], { type: 'text/plain;charset=utf-8' });
+      document.getElementById('btnDownloadLua').addEventListener('click', () => {
+        const script = getActiveScript();
+        if (!isUnlocked(script)) return showToast('Đang khoá MK', 'error');
+        const blob = new Blob([script.code || ''], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `${state.rawDigits}.lua`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast(`Đã tải ${state.rawDigits}.lua (đặt vào thư mục raw/)`, 'success');
-      });
-
-      els.copyRawTextBtn.addEventListener('click', () => copyText(getCleanRawCode(), 'Đã copy Raw sạch'));
-      els.copyRawUrlBtn.addEventListener('click', () => copyText(els.rawUrlOutput.value, 'Đã copy URL Raw'));
-      els.copyLoadstringBtn.addEventListener('click', () => copyText(els.loadstringOutput.value, 'Đã copy Loadstring'));
-
-      els.togglePasswordVisBtn.addEventListener('click', () => {
-        const isPass = els.scriptPasswordInput.type === 'password';
-        els.scriptPasswordInput.type = isPass ? 'text' : 'password';
-        els.togglePasswordVisBtn.textContent = isPass ? 'Ẩn' : 'Hiện';
-      });
-
-      els.passwordHintInput.addEventListener('input', (e) => { state.passHint = e.target.value; persistState(); });
-
-      els.savePasswordBtn.addEventListener('click', async () => {
-        const pw = els.scriptPasswordInput.value;
-        if (!pw) {
-          showToast('Vui lòng nhập mật khẩu trước khi lưu', 'error');
-          return;
-        }
-        state.plainPasswordDraft = pw;
-        state.passHash = await sha256Hex(pw);
-        renderAll();
-        showToast('Đã lưu mật khẩu SHA-256 cho script', 'success');
-      });
-
-      els.clearPasswordBtn.addEventListener('click', () => {
-        state.passHash = '';
-        state.plainPasswordDraft = '';
-        els.scriptPasswordInput.value = '';
-        renderAll();
-        showToast('Đã xoá mật khẩu script', 'info');
-      });
-
-      els.copyShareLinkBtn.addEventListener('click', () => {
-        const link = buildShareLink(getCleanRawCode(), state.rawDigits, state.passHash, state.passHint);
-        copyText(link, state.passHash ? 'Đã copy link có mật khẩu (#pass)' : 'Đã copy link chia sẻ (#raw)');
-      });
-
-      els.openLockedViewerBtn.addEventListener('click', () => {
-        openPasswordViewer({
-          id: state.rawDigits,
-          code: getCleanRawCode(),
-          hash: state.passHash,
-          hint: state.passHint,
-        });
-      });
-
-      els.unlockViewerBtn.addEventListener('click', async () => {
-        if (!state.viewerPayload) return;
-        const entered = els.viewerPasswordInput.value;
-        const hex = await sha256Hex(entered);
-        if (hex !== state.viewerPayload.hash) {
-          state.viewerUnlockedCode = '';
-          setViewerLockedState(true, 'Từ chối truy cập: Sai mật khẩu! Nội dung script đã bị ẩn hoàn toàn.');
-          return;
-        }
-        state.viewerUnlockedCode = state.viewerPayload.code;
-        setViewerLockedState(false);
-        showToast('Mở khoá thành công', 'success');
-      });
-
-      els.viewerPasswordInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') els.unlockViewerBtn.click();
-      });
-
-      els.copyRawModalBodyBtn.addEventListener('click', () => {
-        if (!els.copyRawModalBodyBtn.disabled && state.viewerUnlockedCode) {
-          copyText(state.viewerUnlockedCode, 'Đã sao chép script');
-        }
-      });
-
-      els.closeRawModalBtn.addEventListener('click', () => {
-        state.viewerUnlockedCode = '';
-        setViewerLockedState(true);
-        els.rawModal.classList.add('hidden');
-      });
-
-      els.blockMyDeviceToggle.addEventListener('change', (e) => {
-        state.blockMyDevice = e.target.checked;
-        renderAll();
-      });
-
-      els.modeGhPagesBtn.addEventListener('click', () => { state.hostMode = 'ghpages'; renderAll(); });
-      els.modeWorkerBtn.addEventListener('click', () => { state.hostMode = 'worker'; renderAll(); });
-      els.ghUserInput.addEventListener('input', (e) => { state.ghUser = e.target.value; renderAll(); });
-      els.ghRepoInput.addEventListener('input', (e) => { state.ghRepo = e.target.value; renderAll(); });
-      els.workerBaseInput.addEventListener('input', (e) => { state.workerUrl = e.target.value; renderAll(); });
-      els.embedKeyInLoadstringToggle.addEventListener('change', (e) => { state.embedKeyInLoadstring = e.target.checked; renderAll(); });
-
-      els.tabWorkerCodeBtn.addEventListener('click', () => { state.deployTab = 'worker'; renderAll(); });
-      els.tabActionsCodeBtn.addEventListener('click', () => { state.deployTab = 'actions'; renderAll(); });
-      els.copyDeployCodeBtn.addEventListener('click', () => copyText(els.deployCodePre.textContent, 'Đã copy code deploy'));
-
-      els.saveLibraryBtn.addEventListener('click', () => {
-        const entry = {
-          name: state.name || 'Script',
-          rawDigits: state.rawDigits,
-          passHash: state.passHash,
-          passHint: state.passHint,
-          code: state.code,
-        };
-        const idx = state.library.findIndex((x) => x.rawDigits === entry.rawDigits);
-        if (idx >= 0) state.library[idx] = entry;
-        else state.library.unshift(entry);
-        renderAll();
-        showToast('Đã lưu vào thư viện', 'success');
-      });
-
-      els.libraryList.addEventListener('click', (e) => {
-        const loadIdx = e.target.getAttribute('data-load-idx');
-        const delIdx = e.target.getAttribute('data-del-idx');
-        if (loadIdx !== null) {
-          const item = state.library[Number(loadIdx)];
-          if (!item) return;
-          state.name = item.name;
-          state.rawDigits = item.rawDigits;
-          state.passHash = item.passHash || '';
-          state.passHint = item.passHint || '';
-          state.code = item.code || '';
-          renderAll();
-          showToast(`Đã nạp ${item.name}`, 'info');
-        } else if (delIdx !== null) {
-          state.library.splice(Number(delIdx), 1);
-          renderAll();
-          showToast('Đã xoá khỏi thư viện', 'info');
-        }
-      });
-
-      els.exportJsonBtn.addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify(state.library, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'luau-raw-library.json';
+        a.download = `${(script.rawId || 'script').trim()}.lua`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
       });
 
-      els.importJsonInput.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const r = new FileReader();
-        r.onload = () => {
-          try {
-            const arr = JSON.parse(String(r.result || '[]'));
-            if (Array.isArray(arr)) {
-              state.library = arr;
-              renderAll();
-              showToast('Đã nhập thư viện JSON', 'success');
-            }
-          } catch (err) {
-            showToast('File JSON không hợp lệ', 'error');
-          }
-        };
-        r.readAsText(file);
+      document.getElementById('btnClearHistory').addEventListener('click', () => {
+        state.createdLinks = [];
+        saveState();
+        render();
       });
 
-      els.closeToastBtn.addEventListener('click', () => els.toastBanner.classList.add('hidden'));
+      // Sync config inputs
+      ['uploadMode', 'workerBase', 'workerApiKey', 'pastebinKey', 'ghUser', 'ghRepo'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          const val = e.target.value;
+          if (id === 'uploadMode') state.uploadMode = val;
+          if (id === 'workerBase') state.workerBase = val.trim();
+          if (id === 'workerApiKey') state.workerApiKey = val.trim();
+          if (id === 'pastebinKey') state.pastebinKey = val.trim();
+          if (id === 'ghUser') state.owner = val.trim();
+          if (id === 'ghRepo') state.repo = val.trim();
+          saveState();
+          if (id === 'uploadMode' || id === 'ghUser' || id === 'ghRepo') render();
+        });
+      });
 
-      // Boot
-      loadState();
-      renderAll();
+      document.getElementById('autoOpenRaw').addEventListener('change', (e) => {
+        state.autoOpenRaw = e.target.checked;
+        saveState();
+      });
 
-      const shared = parseShareHash(window.location.hash);
-      if (shared) {
-        openPasswordViewer(shared);
-      }
+      document.getElementById('gateLoadstring').addEventListener('change', (e) => {
+        state.gateLoadstring = e.target.checked;
+        saveState();
+        render();
+      });
+
+      document.getElementById('btnCopyCode').addEventListener('click', () => {
+        const script = getActiveScript();
+        if (!isUnlocked(script)) return showToast('Đang khoá MK', 'error');
+        copyText(document.getElementById('scriptCode').value, 'Đã copy code');
+      });
+      document.getElementById('btnCopyRawUrl').addEventListener('click', () => copyText(document.getElementById('rawUrlText').textContent, 'Đã copy URL Raw'));
+      document.getElementById('btnCopyLoadstring').addEventListener('click', () => copyText(document.getElementById('loadstringOutput').textContent, 'Đã copy Loadstring'));
+
+      render();
     })();
   </script>
 </body>
